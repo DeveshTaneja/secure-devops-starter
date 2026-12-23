@@ -1,0 +1,63 @@
+# Equivalent pipeline for Azure DevOps: same gates, same order.
+trigger:
+  branches:
+    include: [main]
+pr:
+  branches:
+    include: ['*']
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  imageRepository: secure-devops-starter
+  # Create a Docker registry service connection (e.g. to ACR) and put its name here.
+  containerRegistryConnection: 'my-acr-connection'
+  tag: '$(Build.SourceVersion)'
+
+stages:
+  - stage: Verify
+    jobs:
+      - job: Test
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: '3.12'
+          - script: pip install -r requirements-dev.txt
+            displayName: Install dependencies
+          - script: ruff check app tests
+            displayName: Lint (incl. bandit security rules)
+          - script: pytest -q
+            displayName: Unit tests
+          - script: pip-audit -r requirements.txt --strict
+            displayName: Dependency vulnerability audit
+      - job: Helm
+        steps:
+          - task: HelmInstaller@1
+            inputs:
+              helmVersionToInstall: latest
+          - script: |
+              for v in values.yaml values-dev.yaml values-prod.yaml; do
+                helm lint helm/secure-app -f helm/secure-app/$v --strict
+              done
+            displayName: Helm lint (all environments)
+
+  - stage: Build
+    dependsOn: Verify
+    jobs:
+      - job: Image
+        steps:
+          - script: docker build -t $(imageRepository):$(tag) .
+            displayName: Build image
+          - script: |
+              curl -sSfL https://raw.githubusercontent.com/anchore/grype/main/install.sh | sh -s -- -b ./bin
+              ./bin/grype $(imageRepository):$(tag) --only-fixed --fail-on high
+            displayName: Scan image (fail on HIGH/CRITICAL)
+          - task: Docker@2
+            condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+            displayName: Push to registry
+            inputs:
+              containerRegistry: $(containerRegistryConnection)
+              repository: $(imageRepository)
+              command: buildAndPush
+              tags: $(tag)

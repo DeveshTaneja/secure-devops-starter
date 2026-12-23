@@ -1,0 +1,5 @@
+replicaCount: 3
+autoscaling:
+  enabled: true
+networkPolicy:
+  ingressNamespaces: ["ingress-nginx"]

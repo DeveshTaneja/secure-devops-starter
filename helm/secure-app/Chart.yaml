@@ -1,0 +1,6 @@
+apiVersion: v2
+name: secure-app
+description: Hardened Helm chart for the secure-devops-starter notes API
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

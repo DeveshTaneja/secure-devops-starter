@@ -1,0 +1,65 @@
+# Defaults are secure; environments override only what they need (see values-dev.yaml / values-prod.yaml).
+replicaCount: 2
+
+image:
+  repository: ghcr.io/deveshtaneja/secure-devops-starter
+  # Prefer an immutable digest in production, e.g. "sha256:...". Tag is used when digest is empty.
+  tag: ""
+  digest: ""
+  pullPolicy: IfNotPresent
+
+app:
+  env: prod
+  maxNotes: 1000
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+
+serviceAccount:
+  create: true
+  # The app never talks to the Kubernetes API, so no token is mounted.
+  automountToken: false
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  privileged: false
+  capabilities:
+    drop: ["ALL"]
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 128Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+networkPolicy:
+  enabled: true
+  # Namespaces allowed to reach the app (e.g. your ingress controller). Empty = same namespace only.
+  ingressNamespaces: []
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

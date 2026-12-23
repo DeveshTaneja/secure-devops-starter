@@ -1,0 +1,8 @@
+replicaCount: 1
+image:
+  tag: "dev"
+  pullPolicy: Always
+app:
+  env: dev
+podDisruptionBudget:
+  enabled: false

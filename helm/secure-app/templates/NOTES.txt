@@ -1,0 +1,5 @@
+secure-app {{ .Chart.AppVersion }} is deployed as "{{ include "secure-app.fullname" . }}".
+
+Try it locally:
+  kubectl port-forward svc/{{ include "secure-app.fullname" . }} 8080:{{ .Values.service.port }}
+  curl http://127.0.0.1:8080/readyz
