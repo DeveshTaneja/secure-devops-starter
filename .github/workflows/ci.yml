@@ -13,9 +13,6 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  IMAGE: ghcr.io/${{ github.repository }}
-
 jobs:
   test:
     name: Lint, test & dependency audit
@@ -71,6 +68,8 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
+      - name: Set image name (registry paths must be lowercase)
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
       - uses: docker/setup-buildx-action@v3
       - name: Build image (loaded locally for scanning)
         uses: docker/build-push-action@v6
